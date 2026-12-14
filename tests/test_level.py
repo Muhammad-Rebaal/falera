@@ -311,6 +311,44 @@ class AppSmokeTest(unittest.TestCase):
         app.on_button_press(api.BTN_B)
         self.assertEqual(bare_os.quit_calls, 1)
 
+    def test_detect_and_cache_fallback_without_cached_os_imu(self):
+        mod, _ = self._import_app()
+        self._with_temp_state(mod)
+        fake_imu = _FakeIMU((0.0, 0.0, 1.0))
+        fake_imu.awake = False
+
+        fake_imu_mod = types.ModuleType("oreoWare.imu")
+        fake_imu_mod.detect = lambda: fake_imu
+        fake_pkg = types.ModuleType("oreoWare")
+        fake_pkg.imu = fake_imu_mod
+
+        old_pkg = sys.modules.get("oreoWare")
+        old_imu = sys.modules.get("oreoWare.imu")
+        sys.modules["oreoWare"] = fake_pkg
+        sys.modules["oreoWare.imu"] = fake_imu_mod
+
+        def _restore():
+            if old_pkg is None:
+                sys.modules.pop("oreoWare", None)
+            else:
+                sys.modules["oreoWare"] = old_pkg
+            if old_imu is None:
+                sys.modules.pop("oreoWare.imu", None)
+            else:
+                sys.modules["oreoWare.imu"] = old_imu
+
+        self.addCleanup(_restore)
+
+        bare_os = types.SimpleNamespace(buttons=_FakeButtons(), quit_calls=0)
+        app = mod.App()
+        app.on_enter(bare_os)
+        self.assertIs(app._imu, fake_imu)
+        self.assertIs(getattr(bare_os, "_imu", None), fake_imu)
+        self.assertTrue(fake_imu.awake)
+
+        app.on_exit()
+        self.assertFalse(fake_imu.awake)
+
 
 if __name__ == "__main__":
     unittest.main()

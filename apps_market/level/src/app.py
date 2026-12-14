@@ -14,6 +14,17 @@ def _acquire_imu(os_obj):
     if sensor is None:
         sensor = getattr(os_obj, "_imu", None)
     if sensor is None:
+        try:
+            from oreoWare import imu as _imu_mod
+            sensor = _imu_mod.detect()
+        except Exception:
+            sensor = None
+        if sensor is not None:
+            try:
+                os_obj._imu = sensor
+            except Exception:
+                pass
+    if sensor is None:
         return None
     try:
         sensor.wake()
