@@ -21,7 +21,6 @@ class App(oreoOS.App):
 
     def on_enter(self, os):
         super().on_enter(os)
-        self.menu_idx = 0
         self._data = saved.load_data()
         self._fmt_idx = 0
         self._cuts = formats.default_cuts(self._fmt())
@@ -92,7 +91,6 @@ class App(oreoOS.App):
             nxt = self._fmt()
             self._cuts = self._drafts.setdefault(nxt["id"], formats.default_cuts(nxt))
             self._sel_cut = min(self._sel_cut, nxt["pins"] - 1)
-        
         elif btn == api.BTN_A:
             self._menu_idx = 0
             self._mode = MODE_MENU
